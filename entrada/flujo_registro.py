@@ -34,4 +34,14 @@ class FlujoRegistro:
 
 
     def _verificar_rotacion(self) -> None:
-        
+        try:
+            inodo_disco=os.stat(self._ruta_archivo).st_ino
+            if self._inodo_actual != inodo_disco:
+                if self._archivo is not None:
+                    self._archivo.close()
+                self._archivo = open(
+                    self._ruta_archivo, "r", encoding="utf-8", errors="replace"
+                )
+                self._inodo_actual = inodo_disco
+        except FileNotFoundError:
+            return
