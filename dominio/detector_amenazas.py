@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 from dominio.historial_intentos import HistorialIntentos
-from modelos.fallo_acceso import FalloAcceso
-from modelos.parametros_servicio import ParametrosServicio
-from modelos.sancion_red import SancionRed
+from modelo.fallo_acceso import FalloAcceso
+from modelo.parametros_servicio import ParametrosServicio
+from modelo.sancion_red import SancionRed
 
 
 class DetectorAmenazas:

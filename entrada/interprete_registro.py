@@ -1,6 +1,6 @@
 from datetime import datetime
 import re
-from modelos.fallo_acceso import FalloAcceso
+from modelo.fallo_acceso import FalloAcceso
 
 
 class InterpreteRegistro:
