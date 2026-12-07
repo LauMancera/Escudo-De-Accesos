@@ -20,6 +20,7 @@ class HistorialIntentos:
     def _purgar_expirados(self, direccion_ip: str, referencia_actual: datetime) -> None:
         if direccion_ip not in self._intentos_por_ip: return
         cola = self._intentos_por_ip[direccion_ip]
+        #expulsa desde el extremo izquierdo los intentos que ya salieron de la ventana de tiempo
         while cola and referencia_actual - cola[0] > self._ventana: #el extremo izquierdo guarda el intento mas viejo
             cola.popleft()
         if not cola: # libera la clave en memoria

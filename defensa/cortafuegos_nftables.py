@@ -10,6 +10,7 @@ class CortafuegosNftables(Cortafuegos):
         self._cadena = cadena
 
     def preparar_entorno(self) -> None:
+        #aisla tabla y evita duplicar reglas
         self._ejecutar_nft(["add", "table", "inet", self._tabla])
         self._ejecutar_nft(["add", "set", "inet", self._tabla, self._conjunto, "{ type ipv4_addr; }"])
         self._ejecutar_nft(["add", "chain", "inet", self._tabla, self._cadena, "{ type filter hook input priority 0; policy accept; }"])
@@ -30,6 +31,7 @@ class CortafuegosNftables(Cortafuegos):
 
 
     def _ejecutar_nft(self, argumentos: list[str]) -> None:
+        #lista sin shell para evitar inyeccion
         comando = ["nft", *argumentos]
         try:
             subprocess.run(comando, check=True, capture_output=True, text=True)

@@ -22,6 +22,7 @@ class InterpreteRegistro:
         ip = self.extraer_ip(coincidencia.group(3))
         return FalloAcceso(ip,usuario,fecha_hora)
     def _extraer_fecha_hora(self, texto_fecha: str) -> datetime:
+        #el formato syslog tradicional omite el año; se inyecta el año de referencia
         anio= datetime.now().year
         mes, dia, hora = texto_fecha.split()
         cadena_fecha = f"{anio}-{self._meses[mes]}-{dia} {hora}"

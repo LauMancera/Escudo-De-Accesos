@@ -33,6 +33,7 @@ class DetectorAmenazas:
         )
     def purgar_bloqueos_vencidos(self, referencia_actual: datetime) -> list[str]:
         ips_liberadas: list[str] = []
+        #copia los pares en una lista para evitar RuntimeError al borrar claves durante el bucle
         for ip, fecha_expiracion in list(self._bloqueos_activos.items()):
             if fecha_expiracion < referencia_actual:
                 del self._bloqueos_activos[ip]
