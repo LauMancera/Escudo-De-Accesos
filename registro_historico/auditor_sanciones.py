@@ -11,23 +11,24 @@ class AuditorSanciones:
 
     def registrar_bloqueo(self, sancion: SancionRed) -> None:
         registro = {
-            "evento": "Bloqueo" ,
-            "direccion_ip": sancion.direccion_ip ,
+            "evento": "BLOQUEO",
+            "direccion_ip": sancion.direccion_ip,
             "motivo": sancion.motivo,
             "fecha_inicio": sancion.fecha_inicio.isoformat(),
-            "fecha_expiracion": sancion.fecha_expiracion.isoformat()
+            "fecha_expiracion": sancion.fecha_expiracion.isoformat(),
         }
         self._escribir_evento(registro)
 
     def registrar_desbloqueo(self, direccion_ip: str, fecha_hora: datetime) -> None:
         registro = {
-            "evento": "DESBLOQUEO" ,
-            "direccion_ip": direccion_ip ,
-            "fecha_hora": fecha_hora.isoformat()
+            "evento": "DESBLOQUEO",
+            "direccion_ip": direccion_ip,
+            "fecha_hora": fecha_hora.isoformat(),
         }
         self._escribir_evento(registro)
 
     def _escribir_evento(self, evento: dict[str, str]) -> None:
+        #formato json lines: anexa cada evento sin reescribir el archivo
         cadena = json.dumps(evento, ensure_ascii=False)
         with self._ruta_archivo.open("a", encoding="utf-8") as archivo:
             archivo.write(f"{cadena}\n")

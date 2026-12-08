@@ -1,4 +1,5 @@
 from datetime import datetime
+import ipaddress
 import re
 from modelo.fallo_acceso import FalloAcceso
 
@@ -14,19 +15,24 @@ class InterpreteRegistro:
             "May": "05", "Jun": "06", "Jul": "07", "Aug": "08",
             "Sep": "09", "Oct": "10", "Nov": "11", "Dec": "12",
         }
+
     def extraer_fallo(self, linea_cruda: str) -> FalloAcceso | None:
         coincidencia = self._patron_fallo.search(linea_cruda)
-        if coincidencia is None: return None
+        if coincidencia is None:
+            return None
+
         fecha_hora = self._extraer_fecha_hora(coincidencia.group(1))
-        usuario = self._extraer_ip(coincidencia.group(2))
-        ip = self.extraer_ip(coincidencia.group(3))
-        return FalloAcceso(ip,usuario,fecha_hora)
+        usuario = coincidencia.group(2)
+        try:
+            ip = str(ipaddress.IPv4Address(coincidencia.group(3)))
+        except ValueError:
+            return None
+
+        return FalloAcceso(ip, usuario, fecha_hora)
+
     def _extraer_fecha_hora(self, texto_fecha: str) -> datetime:
-        #el formato syslog tradicional omite el año; se inyecta el año de referencia
-        anio= datetime.now().year
+        #syslog omite el año, se inyecta el año actual
+        anio = datetime.now().year
         mes, dia, hora = texto_fecha.split()
         cadena_fecha = f"{anio}-{self._meses[mes]}-{dia} {hora}"
-        fecha = datetime.strptime(cadena_fecha, "%Y-%m-%d %H:%M:%S")
-        return fecha
-
-        
+        return datetime.strptime(cadena_fecha, "%Y-%m-%d %H:%M:%S")
