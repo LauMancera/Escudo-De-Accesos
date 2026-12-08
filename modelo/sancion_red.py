@@ -5,6 +5,6 @@ from datetime import datetime
 @dataclass(frozen=True)
 class SancionRed:
     direccion_ip: str
-    inicio: datetime
-    vencimiento: datetime
     motivo: str
+    fecha_inicio: datetime
+    fecha_expiracion: datetime

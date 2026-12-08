@@ -1,4 +1,6 @@
 import argparse
+import ipaddress
+import os
 from aplicacion.coordinador_escudo import CoordinadorEscudo
 from defensa.cortafuegos import Cortafuegos
 from defensa.cortafuegos_nftables import CortafuegosNftables
@@ -47,8 +49,8 @@ def _leer_argumentos() -> argparse.Namespace:
     parser.add_argument(
         "--protegidas",
         type=str,
-        default="127.0.0.1",
-        help="IPs protegidas separadas por coma."
+        default="127.0.0.1,::1",
+        help="IPs o redes protegidas separadas por coma (ej: 192.168.1.0/24)."
     )
     parser.add_argument(
         "--real",
@@ -58,10 +60,22 @@ def _leer_argumentos() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _leer_ips_protegidas(texto: str) -> tuple[str, ...]:
+    entradas = [ip.strip() for ip in texto.split(",") if ip.strip()]
+    #protege automaticamente la ip desde la que estas conectado por ssh
+    conexion_ssh = os.environ.get("SSH_CONNECTION", "").split()
+    if conexion_ssh:
+        entradas.append(conexion_ssh[0])
+    for entrada in entradas:
+        try:
+            ipaddress.ip_network(entrada, strict=False)
+        except ValueError:
+            raise SystemExit(f"IP o red protegida inválida: {entrada}")
+    return tuple(dict.fromkeys(entradas))
+
+
 def _construir_parametros(argumentos: argparse.Namespace) -> ParametrosServicio:
-    ips_protegidas = tuple(
-        ip.strip() for ip in argumentos.protegidas.split(",") if ip.strip()
-    )
+    ips_protegidas = _leer_ips_protegidas(argumentos.protegidas)
     return ParametrosServicio(
     ruta_registro = argumentos.registro,
 
@@ -76,6 +90,17 @@ def _construir_parametros(argumentos: argparse.Namespace) -> ParametrosServicio:
     modo_simulacion = not argumentos.real,
     )
 
+
+def _advertir_si_falta_proteccion(parametros: ParametrosServicio) -> None:
+    solo_local = all(
+        ipaddress.ip_network(entrada, strict=False).is_loopback
+        for entrada in parametros.ips_protegidas
+    )
+    if not parametros.modo_simulacion and solo_local:
+        print(
+            "ADVERTENCIA: solo está protegida la IP local. "
+            "Agrega tu IP con --protegidas para no bloquearte a ti mismo."
+        )
 
 
 def _construir_coordinador(parametros: ParametrosServicio, ruta_auditoria: str) -> CoordinadorEscudo:
@@ -93,6 +118,7 @@ def main() -> None:
     argumentos = _leer_argumentos()
 
     parametros = _construir_parametros(argumentos)
+    _advertir_si_falta_proteccion(parametros)
 
     coordinador = _construir_coordinador(parametros, argumentos.auditoria)
     modo = "SIMULACIÓN" if parametros.modo_simulacion else "REAL (nftables)"

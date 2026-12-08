@@ -23,5 +23,5 @@ class HistorialIntentos:
         #expulsa desde el extremo izquierdo los intentos que ya salieron de la ventana de tiempo
         while cola and referencia_actual - cola[0] > self._ventana: #el extremo izquierdo guarda el intento mas viejo
             cola.popleft()
-        if not cola: # libera la clave en memoria
+        if not cola: #libera la clave en memoria
             self._intentos_por_ip.pop(direccion_ip)

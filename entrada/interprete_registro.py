@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import ipaddress
 import re
 from modelo.fallo_acceso import FalloAcceso
@@ -6,9 +6,13 @@ from modelo.fallo_acceso import FalloAcceso
 
 class InterpreteRegistro:
     def __init__(self) -> None:
+        #acepta fecha iso (rsyslog moderno) o syslog clasico, y sshd o sshd-session
         self._patron_fallo = re.compile(
-            r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+\S+\s+sshd\[\d+\]:\s+"
-            r"Failed password for (?:invalid user )?(\S+)\s+from\s+(\d{1,3}(?:\.\d{1,3}){3})"
+            r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:\d{2})?"
+            r"|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})"
+            r"\s+\S+\s+sshd(?:-session)?\[\d+\]:\s+"
+            r"Failed (?:password|publickey|keyboard-interactive/pam) for "
+            r"(?:invalid user )?(\S+)\s+from\s+([0-9A-Fa-f:.]+)"
         )
         self._meses = {
             "Jan": "01", "Feb": "02", "Mar": "03", "Apr": "04",
@@ -21,18 +25,39 @@ class InterpreteRegistro:
         if coincidencia is None:
             return None
 
-        fecha_hora = self._extraer_fecha_hora(coincidencia.group(1))
-        usuario = coincidencia.group(2)
         try:
-            ip = str(ipaddress.IPv4Address(coincidencia.group(3)))
+            fecha_hora = self._extraer_fecha_hora(coincidencia.group(1))
+            direccion = ipaddress.ip_address(coincidencia.group(3))
         except ValueError:
             return None
 
-        return FalloAcceso(ip, usuario, fecha_hora)
+        #una ipv4 escrita como ::ffff:1.2.3.4 se normaliza a ipv4
+        if direccion.version == 6 and direccion.ipv4_mapped is not None:
+            direccion = direccion.ipv4_mapped
+
+        return FalloAcceso(str(direccion), coincidencia.group(2), fecha_hora)
 
     def _extraer_fecha_hora(self, texto_fecha: str) -> datetime:
-        #syslog omite el año, se inyecta el año actual
-        anio = datetime.now().year
+        if texto_fecha[0].isdigit():
+            return self._fecha_iso(texto_fecha)
+        return self._fecha_syslog(texto_fecha)
+
+    def _fecha_iso(self, texto_fecha: str) -> datetime:
+        texto = texto_fecha.replace(",", ".")
+        if texto.endswith("Z"):
+            texto = texto[:-1] + "+00:00"
+        fecha = datetime.fromisoformat(texto)
+        if fecha.tzinfo is not None:
+            #pasa a hora local sin zona para comparar con datetime.now()
+            fecha = fecha.astimezone().replace(tzinfo=None)
+        return fecha
+
+    def _fecha_syslog(self, texto_fecha: str) -> datetime:
+        #syslog omite el año, se usa el actual, y el anterior si la fecha quedaria en el futuro
+        ahora = datetime.now()
         mes, dia, hora = texto_fecha.split()
-        cadena_fecha = f"{anio}-{self._meses[mes]}-{dia} {hora}"
-        return datetime.strptime(cadena_fecha, "%Y-%m-%d %H:%M:%S")
+        cadena_fecha = f"{ahora.year}-{self._meses[mes]}-{dia} {hora}"
+        fecha = datetime.strptime(cadena_fecha, "%Y-%m-%d %H:%M:%S")
+        if fecha - ahora > timedelta(days=1):
+            fecha = fecha.replace(year=ahora.year - 1)
+        return fecha
