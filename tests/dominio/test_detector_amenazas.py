@@ -1,7 +1,6 @@
 import unittest
 from datetime import datetime, timedelta
 from dominio.detector_amenazas import DetectorAmenazas
-from modelo import parametros_servicio
 from modelo.fallo_acceso import FalloAcceso
 from modelo.parametros_servicio import ParametrosServicio
 from modelo.sancion_red import SancionRed
