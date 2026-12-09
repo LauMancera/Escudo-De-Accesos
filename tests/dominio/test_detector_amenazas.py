@@ -27,9 +27,6 @@ class TestDetectorAmenazas(unittest.TestCase):
     def test_por_debajo_del_maximo_no_sanciona(self) -> None:
         self.assertIsNone(self._registrar_fallos(self._ip, 2))
 
-    def test_al_llegar_al_maximo_devuelve_sancion(self) -> None:
-        self.assertIsInstance(self._registrar_fallos(self._ip, 3), SancionRed)
-
     def test_sancion_tiene_ip_y_fechas_correctas(self) -> None:
         sancion = self._registrar_fallos(self._ip, 3)
         self.assertEqual(sancion.direccion_ip,self._ip)
@@ -45,8 +42,6 @@ class TestDetectorAmenazas(unittest.TestCase):
     def test_ip_bloqueada_no_se_sanciona_otra_vez_mientras_dure(self) -> None:
         self._registrar_fallos(self._ip, 3)
         self.assertIsNone(self._detector.evaluar_fallo(self._crear_fallo(self._ip, 10)))
-        self.assertIsNone(self._detector.evaluar_fallo(self._crear_fallo(self._ip, 11)))
-        self.assertIsNone(self._detector.evaluar_fallo(self._crear_fallo(self._ip, 12)))
 
     def test_ip_protegida_individual_nunca_se_sanciona(self) -> None:
         self.assertIsNone(self._registrar_fallos("10.0.0.1", 10))

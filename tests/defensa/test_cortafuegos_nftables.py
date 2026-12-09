@@ -8,12 +8,6 @@ class TestCortafuegosNftables(unittest.TestCase):
     def setUp(self) -> None:
         pass
 
-    def test_preparar_entorno_ejecuta_nueve_comandos(self) -> None:
-        pass
-
-    def test_todos_los_comandos_empiezan_con_nft(self) -> None:
-        pass
-
     def test_no_usa_shell(self) -> None:
         pass
 

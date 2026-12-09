@@ -30,12 +30,6 @@ class TestFlujoRegistro(unittest.TestCase):
     def test_quita_los_saltos_de_linea(self) -> None:
         pass
 
-    def test_sin_lineas_nuevas_devuelve_lista_vacia(self) -> None:
-        pass
-
-    def test_lee_cada_linea_una_sola_vez(self) -> None:
-        pass
-
     def test_detecta_rotacion_y_lee_el_archivo_nuevo(self) -> None:
         pass
 

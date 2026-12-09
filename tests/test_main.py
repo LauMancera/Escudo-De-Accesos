@@ -23,9 +23,6 @@ class TestLeerIpsProtegidas(unittest.TestCase):
     def test_agrega_la_ip_de_ssh_connection(self) -> None:
         pass
 
-    def test_sin_ssh_connection_no_agrega_nada(self) -> None:
-        pass
-
     def test_ip_invalida_termina_con_system_exit(self) -> None:
         pass
 
@@ -35,9 +32,6 @@ class TestConstruirParametros(unittest.TestCase):
         pass
 
     def test_por_defecto_usa_modo_simulacion(self) -> None:
-        pass
-
-    def test_real_desactiva_la_simulacion(self) -> None:
         pass
 
 

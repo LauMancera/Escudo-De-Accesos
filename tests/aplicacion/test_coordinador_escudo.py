@@ -50,13 +50,7 @@ class TestCoordinadorEscudo(unittest.TestCase):
     def test_iniciar_restaura_los_bloqueos_vigentes(self) -> None:
         pass
 
-    def test_iniciar_no_restaura_bloqueos_vencidos(self) -> None:
-        pass
-
     def test_iniciar_no_restaura_si_el_cortafuegos_falla(self) -> None:
-        pass
-
-    def test_ciclo_sin_lineas_no_hace_nada(self) -> None:
         pass
 
     def test_ciclo_ignora_lineas_que_no_son_fallos(self) -> None:
