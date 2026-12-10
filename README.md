@@ -1,57 +1,136 @@
-# Escudo de Accesos 🛡️ | Defensa Activa y Bloqueo Automático SSH
+# Escudo de Accesos 🛡️
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
 ![nftables](https://img.shields.io/badge/nftables-00599C?style=for-the-badge&logo=linux&logoColor=white)
 ![OpenSSH](https://img.shields.io/badge/OpenSSH-2C3E50?style=for-the-badge&logo=openssh&logoColor=white)
 
-> Servicio modular en Python para el monitoreo en tiempo real de autenticación SSH, detección de ataques de fuerza bruta y mitigación automática a nivel de kernel con `nftables`.
+Un servicio modular de defensa activa para servidores Linux construido con **Python** y **nftables**. Monitorea en tiempo real los registros de autenticación SSH, detecta ataques de fuerza bruta por ventana deslizante y bloquea automáticamente las direcciones IP maliciosas a nivel de kernel.
 
-## 📌 Descripción General
+---
 
-**Escudo de Accesos** es una herramienta de defensa activa diseñada para entornos Linux que supervisa continuamente los registros de autenticación de OpenSSH (`/var/log/auth.log`), identifica patrones de intrusión mediante ventanas deslizantes de tiempo y bloquea dinámicamente las direcciones IP atacantes (IPv4 e IPv6) utilizando conjuntos (`sets`) de `nftables`.
+## ✨ Funcionalidades
 
-El sistema cuenta con modo de simulación por defecto para pruebas seguras, protección automática de sesiones administrativas activas (`SSH_CONNECTION` y listas blancas CIDR), tolerancia a rotación de logs (`logrotate` y `copytruncate`), auditoría persistente en formato JSON Lines y recuperación automática de sanciones vigentes tras un reinicio del servicio.
+🔍 **Monitoreo en tiempo real** — lectura incremental de logs de OpenSSH con soporte para marcas de tiempo ISO 8601 y Syslog, procesos sshd y sshd-session, y métodos password, publickey y keyboard-interactive
+
+⏱️ **Detección por ventana deslizante** — contabiliza intentos fallidos por IP dentro de un intervalo configurable y aplica sanciones temporales automáticas
+
+🧱 **Bloqueo nativo con nftables** — gestión de una tabla aislada en el kernel con conjuntos separados para direcciones IPv4 e IPv6, sin invocación de shell
+
+🛡️ **Protección anti-autobloqueo** — excluye automáticamente la IP de la sesión SSH activa y permite definir listas blancas de IPs o subredes CIDR
+
+🔄 **Tolerancia a rotación y reinicios** — soporta rotación de archivos de log (cambio de inodo y truncado), cierre limpio ante señales SIGINT/SIGTERM y restauración de bloqueos vigentes al reiniciar
+
+📋 **Auditoría persistente** — historial cronológico en formato JSON Lines con registro de cada bloqueo y desbloqueo aplicado
+
+🧪 **Modo simulación por defecto** — permite probar toda la detección y auditoría en memoria sin modificar las reglas del firewall del sistema
+
+---
 
 ## 📊 Evidencia Visual
 
-<p align="center">
-  <img src="docs/captura_ejecucion.png" width="32%" alt="Ejecución del Servicio" />
-  <img src="docs/captura_nftables.png" width="32%" alt="Conjuntos en nftables" />
-  <img src="docs/captura_auditoria.png" width="32%" alt="Auditoría JSONL" />
-</p>
+**1. Inicio del servicio en modo real con protección de subred**
 
-## 🏗️ Arquitectura y Componentes Principales
+![Ejecución del servicio en modo real](docs/captura_ejecucion.png)
 
-El proyecto sigue una arquitectura desacoplada por capas, separando la lógica de dominio de la entrada de logs y la ejecución sobre el cortafuegos del sistema operativo:
+**2. Bloqueo dinámico de la IP atacante en nftables**
 
-- **Ingesta y Análisis de Registros (`entrada/`):** Lectura incremental tipo `tail -f` (`FlujoRegistro`) con detección de rotación por cambio de inodo, truncado y líneas incompletas; análisis con expresiones regulares (`InterpreteRegistro`) compatible con marcas de tiempo ISO 8601 y Syslog clásico, procesos `sshd` / `sshd-session`, métodos `password`, `publickey` y `keyboard-interactive/pam`, y normalización de direcciones IPv4 mapeadas en IPv6 (`::ffff:x.x.x.x`).
-- **Motor de Detección (`dominio/`):** Evaluación mediante colas de ventana deslizante por IP (`HistorialIntentos` y `DetectorAmenazas`) que contabiliza fallos dentro de un intervalo configurable, excluye direcciones o subredes protegidas y gestiona la expiración de cada sanción.
-- **Defensa y Cortafuegos (`defensa/`):** Interfaz abstracta `Cortafuegos` con dos implementaciones: `CortafuegosSimulado` (entorno seguro en memoria) y `CortafuegosNftables` (gestión de tabla aislada `inet escudo_accesos` y conjuntos `ips_bloqueadas` / `ips_bloqueadas_v6` sin invocación de shell para evitar inyección de comandos).
-- **Auditoría y Persistencia (`registro_historico/`):** Registro cronológico append-only en formato `.jsonl` (`AuditorSanciones`) que documenta cada evento de `BLOQUEO` y `DESBLOQUEO` y permite reconstruir las sanciones activas al reiniciar el servicio.
-- **Orquestación y Modelos (`aplicacion/`, `modelo/`):** Ciclo principal de ejecución (`CoordinadorEscudo`) con cierre ordenado ante señales `SIGINT` y `SIGTERM`, respaldado por estructuras inmutables (`ParametrosServicio`, `FalloAcceso`, `SancionRed`).
+![Conjuntos y reglas en nftables](docs/captura_nftables.png)
 
-## 📂 Estructura del Repositorio
+**3. Registro histórico de bloqueos y desbloqueos en JSON Lines**
 
-Este repositorio contiene el código fuente del servicio, los modelos de dominio y la suite completa de pruebas unitarias:
+![Historial de auditoría JSONL](docs/captura_auditoria.png)
 
-- `📁 aplicacion/`: Orquestación del ciclo de monitoreo, bloqueo, desbloqueo y restauración de estado (`coordinador_escudo.py`).
-- `📁 defensa/`: Abstracción del firewall e implementaciones para `nftables` y modo simulación (`cortafuegos_nftables.py`, `cortafuegos_simulado.py`).
-- `📁 dominio/`: Reglas de detección, ventanas temporales y validación de redes protegidas (`detector_amenazas.py`, `historial_intentos.py`).
-- `📁 entrada/`: Seguimiento de archivos de log con soporte de rotación y parser de eventos SSH (`flujo_registro.py`, `interprete_registro.py`).
-- `📁 modelo/`: Dataclasses inmutables para parámetros, fallos de acceso y sanciones (`parametros_servicio.py`, `fallo_acceso.py`, `sancion_red.py`).
-- `📁 registro_historico/`: Persistencia y recuperación de sanciones en JSON Lines (`auditor_sanciones.py`).
-- `📁 tests/`: Suite de 76 pruebas unitarias organizadas por capa funcional.
-- `📄 main.py`: Punto de entrada CLI, validación de argumentos y manejo de señales del sistema.
+---
 
-## 📖 Operación y Uso
+## 🏗️ Arquitectura y estructura del proyecto
 
-### Requisitos
-- Python **3.10** o superior (sin dependencias externas fuera de la biblioteca estándar).
-- Sistema operativo Linux con **nftables** instalado y privilegios de administrador (`root` / `sudo`) para ejecutar el modo `--real`.
+El código está organizado por capas desacopladas, separando la lectura de eventos, las reglas de negocio, el cortafuegos y la persistencia:
 
-### Ejecución
+```text
+Escudo-De-Accesos/
+├── aplicacion/          # Orquestación del ciclo de monitoreo, bloqueo y desbloqueo
+├── defensa/             # Interfaz de cortafuegos e implementaciones para nftables y simulación
+├── dominio/             # Detector de amenazas, ventana deslizante y validación de redes protegidas
+├── entrada/             # Lector incremental de logs con soporte de rotación y parser de eventos SSH
+├── modelo/              # Estructuras inmutables para parámetros, fallos de acceso y sanciones
+├── registro_historico/  # Auditoría persistente en formato JSON Lines y recuperación de estado
+├── docs/                # Capturas de pantalla y evidencia de funcionamiento
+├── tests/               # Suite de 76 pruebas unitarias organizadas por capa
+└── main.py              # Punto de entrada CLI, validación de argumentos y manejo de señales
+```
 
-**1. Modo Simulación (por defecto, sin modificar reglas del sistema):**
+---
+
+## 📋 Requisitos
+
+- **Sistema operativo:** Linux (Debian, Ubuntu o cualquier distribución moderna con soporte de netfilter).
+- **Python:** versión **3.10 o superior**. No requiere instalar dependencias externas ni entornos virtuales, ya que utiliza únicamente la biblioteca estándar de Python.
+- **Cortafuegos:** paquete **nftables** instalado y activo (necesario únicamente para ejecutar el modo real).
+- **Permisos:** privilegios de administrador (**root** o **sudo**) para leer /var/log/auth.log y aplicar reglas en nftables.
+
+---
+
+## 🚀 Instalación y uso
+
+### 1. Clonar el repositorio
+
+```bash
+git clone [https://github.com/LauMancera/Escudo-De-Accesos.git](https://github.com/LauMancera/Escudo-De-Accesos.git)
+cd Escudo-De-Accesos
+```
+
+### 2. Verificar que Python y nftables estén disponibles
+
+```bash
+python3 --version
+nft --version
+```
+
+### 3. Ejecutar en modo simulación (sin modificar el firewall)
+
+Por defecto el servicio arranca en modo simulación, ideal para validar la lectura de logs y la generación del historial sin alterar las reglas de red:
+
 ```bash
 python3 main.py --registro /var/log/auth.log --fallos 5 --ventana 60 --duracion 300
+```
+
+### 4. Ejecutar en modo real con nftables
+
+Para activar el bloqueo en el kernel agregá la bandera --real y definí tus IPs o subredes de confianza:
+
+```bash
+sudo python3 main.py --real --registro /var/log/auth.log --auditoria datos/auditoria.jsonl --fallos 5 --ventana 60 --duracion 300 --protegidas 127.0.0.1,::1,192.168.1.0/24
+```
+
+> La IP desde la que estés conectado por SSH se agrega automáticamente a la lista de exclusiones mediante la variable de entorno SSH_CONNECTION.
+
+### 5. Parámetros disponibles
+
+| Parámetro | Descripción | Valor por defecto |
+| :--- | :--- | :--- |
+| --registro | Ruta al archivo de logs de autenticación SSH | /var/log/auth.log |
+| --auditoria | Ruta al archivo de historial persistente en formato JSONL | datos/auditoria.jsonl |
+| --fallos | Intentos fallidos dentro de la ventana necesarios para sancionar | 5 |
+| --ventana | Ventana de tiempo en segundos para contabilizar fallos | 60 |
+| --duracion | Duración en segundos de cada bloqueo activo | 300 |
+| --protegidas | IPs o redes CIDR excluidas de bloqueo, separadas por coma | 127.0.0.1,::1 |
+| --real | Aplica reglas reales en el sistema mediante nftables | Desactivado (Simulación) |
+
+### 6. Ejecutar las pruebas unitarias
+
+```bash
+python3 -m unittest discover -v
+```
+
+---
+
+## 🤝 Contribuciones
+
+Este es un proyecto de seguridad defensiva y aprendizaje. Si querés sugerir mejoras o reportar algún inconveniente, abrí un issue o un pull request en el repositorio.
+
+---
+
+## 📄 Licencia
+
+MIT — libre para usar, modificar y distribuir.
