@@ -45,13 +45,16 @@ class FlujoRegistro:
 
     def _verificar_rotacion(self) -> None:
         try:
-            inodo_disco = os.stat(self._ruta_archivo).st_ino
+            estado_disco = os.stat(self._ruta_archivo)
         except FileNotFoundError:
             return
 
-        if self._inodo_actual != inodo_disco:
+        if self._inodo_actual != estado_disco.st_ino:
             self.cerrar()
             self._archivo = open(
                 self._ruta_archivo, "r", encoding="utf-8", errors="replace"
             )
-            self._inodo_actual = inodo_disco
+            self._inodo_actual = estado_disco.st_ino
+        else:
+            if estado_disco.st_size < self._archivo.tell():
+                self._archivo.seek(0)

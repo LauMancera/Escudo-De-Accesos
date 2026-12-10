@@ -53,11 +53,13 @@ class InterpreteRegistro:
         return fecha
 
     def _fecha_syslog(self, texto_fecha: str) -> datetime:
-        #syslog omite el año, se usa el actual, y el anterior si la fecha quedaria en el futuro
         ahora = datetime.now()
         mes, dia, hora = texto_fecha.split()
-        cadena_fecha = f"{ahora.year}-{self._meses[mes]}-{dia} {hora}"
-        fecha = datetime.strptime(cadena_fecha, "%Y-%m-%d %H:%M:%S")
+        mes_num = self._meses[mes]
+        try:
+            fecha = datetime.strptime(f"{ahora.year}-{mes_num}-{dia} {hora}", "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            fecha = datetime.strptime(f"{ahora.year - 1}-{mes_num}-{dia} {hora}", "%Y-%m-%d %H:%M:%S")
         if fecha - ahora > timedelta(days=1):
             fecha = fecha.replace(year=ahora.year - 1)
         return fecha

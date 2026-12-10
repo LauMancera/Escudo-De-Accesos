@@ -68,3 +68,5 @@ class CoordinadorEscudo:
                 time.sleep(intervalo_segundos)
         except KeyboardInterrupt:
             pass
+        finally:
+            self._flujo.cerrar()

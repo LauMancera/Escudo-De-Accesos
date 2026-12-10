@@ -48,7 +48,7 @@ class CortafuegosNftables(Cortafuegos):
         try:
             subprocess.run(comando, check=True, capture_output=True, text=True)
         except FileNotFoundError as error:
-            raise RuntimeError("No se encontró el comando 'nft'. Instala nftables.") from error
+            raise RuntimeError("No se encontro el comando 'nft'. Instala nftables.") from error
         except subprocess.CalledProcessError as error:
             detalle = error.stderr.strip() or "error desconocido en nftables"
             raise RuntimeError(f"Fallo al ejecutar {' '.join(comando)}: {detalle}") from error

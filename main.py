@@ -14,7 +14,7 @@ from registro_historico.auditor_sanciones import AuditorSanciones
 
 def _leer_argumentos() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Monitor de accesos SSH y bloqueo automático de IPs maliciosas."
+        description="Monitor de accesos SSH y bloqueo automatico de IPs maliciosas."
     )
     parser.add_argument(
         "--registro",
@@ -70,24 +70,27 @@ def _leer_ips_protegidas(texto: str) -> tuple[str, ...]:
         try:
             ipaddress.ip_network(entrada, strict=False)
         except ValueError:
-            raise SystemExit(f"IP o red protegida inválida: {entrada}")
+            raise SystemExit(f"IP o red protegida invalida: {entrada}")
     return tuple(dict.fromkeys(entradas))
 
-
 def _construir_parametros(argumentos: argparse.Namespace) -> ParametrosServicio:
+    if argumentos.fallos <= 0 or argumentos.ventana <= 0 or argumentos.duracion <= 0:
+        raise SystemExit(
+            "Los valores de --fallos, --ventana y --duracion deben ser mayores a 0."
+        )
     ips_protegidas = _leer_ips_protegidas(argumentos.protegidas)
     return ParametrosServicio(
-    ruta_registro = argumentos.registro,
+        ruta_registro = argumentos.registro,
 
-    fallos_maximos = argumentos.fallos,
+        fallos_maximos = argumentos.fallos,
 
-    ventana_segundos = argumentos.ventana,
+        ventana_segundos = argumentos.ventana,
 
-    duracion_sancion = argumentos.duracion,
+        duracion_sancion = argumentos.duracion,
 
-    ips_protegidas = ips_protegidas,
+        ips_protegidas = ips_protegidas,
 
-    modo_simulacion = not argumentos.real,
+        modo_simulacion = not argumentos.real,
     )
 
 
@@ -121,7 +124,7 @@ def main() -> None:
     _advertir_si_falta_proteccion(parametros)
 
     coordinador = _construir_coordinador(parametros, argumentos.auditoria)
-    modo = "SIMULACIÓN" if parametros.modo_simulacion else "REAL (nftables)"
+    modo = "SIMULACION" if parametros.modo_simulacion else "REAL (nftables)"
     print(f"Escudo de Accesos iniciado [{modo}] - Vigilando: {parametros.ruta_registro}")
     try:
         coordinador.ejecutar_bucle()
