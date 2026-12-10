@@ -1,6 +1,7 @@
 import argparse
 import ipaddress
 import os
+import signal
 from aplicacion.coordinador_escudo import CoordinadorEscudo
 from defensa.cortafuegos import Cortafuegos
 from defensa.cortafuegos_nftables import CortafuegosNftables
@@ -101,7 +102,7 @@ def _advertir_si_falta_proteccion(parametros: ParametrosServicio) -> None:
     )
     if not parametros.modo_simulacion and solo_local:
         print(
-            "ADVERTENCIA: solo está protegida la IP local. "
+            "ADVERTENCIA: solo esta protegida la IP local. "
             "Agrega tu IP con --protegidas para no bloquearte a ti mismo."
         )
 
@@ -117,6 +118,9 @@ def _construir_coordinador(parametros: ParametrosServicio, ruta_auditoria: str) 
     return CoordinadorEscudo(flujo, interprete, detector, cortafuegos, auditor)
 
 
+def _detener_por_senal(_senal: int, _marco: object) -> None:
+    raise KeyboardInterrupt
+
 def main() -> None:
     argumentos = _leer_argumentos()
 
@@ -126,10 +130,11 @@ def main() -> None:
     coordinador = _construir_coordinador(parametros, argumentos.auditoria)
     modo = "SIMULACION" if parametros.modo_simulacion else "REAL (nftables)"
     print(f"Escudo de Accesos iniciado [{modo}] - Vigilando: {parametros.ruta_registro}")
+    signal.signal(signal.SIGTERM, _detener_por_senal)
     try:
         coordinador.ejecutar_bucle()
     except RuntimeError as error:
-        print(f"Error de ejecución: {error}")
+        print(f"Error de ejecucion: {error}")
 
 
 if __name__ == "__main__":

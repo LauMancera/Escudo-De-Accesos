@@ -63,6 +63,17 @@ class TestFlujoRegistro(unittest.TestCase):
         lineas = self._flujo.leer_lineas_nuevas()
         self.assertEqual(lineas, [])
 
+    def test_espera_salto_de_linea_antes_de_entregar_evento(self) -> None:
+        self._escribir("")
+        self._flujo.leer_lineas_nuevas()
+        self._agregar("2026-01-12T10:15:30 srv sshd[1]: Failed password")
+        self.assertEqual(self._flujo.leer_lineas_nuevas(), [])
+        self._agregar(" for root from 203.0.113.5 port 22 ssh2\n")
+        self.assertEqual(
+            self._flujo.leer_lineas_nuevas(),
+            ["2026-01-12T10:15:30 srv sshd[1]: Failed password for root from 203.0.113.5 port 22 ssh2"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

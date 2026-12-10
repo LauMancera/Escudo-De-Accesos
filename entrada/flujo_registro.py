@@ -19,8 +19,13 @@ class FlujoRegistro:
 
         lineas: list[str] = []
         while True:
+            posicion = self._archivo.tell()
             linea = self._archivo.readline()
             if not linea:
+                break
+            if not linea.endswith("\n"):
+                #espera al proximo ciclo si la linea todavia no termino de escribirse
+                self._archivo.seek(posicion)
                 break
             lineas.append(linea.rstrip("\r\n"))
         return lineas
@@ -44,6 +49,8 @@ class FlujoRegistro:
             self._inodo_actual = None
 
     def _verificar_rotacion(self) -> None:
+        if self._archivo is None:
+            return
         try:
             estado_disco = os.stat(self._ruta_archivo)
         except FileNotFoundError:
@@ -51,10 +58,13 @@ class FlujoRegistro:
 
         if self._inodo_actual != estado_disco.st_ino:
             self.cerrar()
-            self._archivo = open(
-                self._ruta_archivo, "r", encoding="utf-8", errors="replace"
-            )
-            self._inodo_actual = estado_disco.st_ino
-        else:
-            if estado_disco.st_size < self._archivo.tell():
-                self._archivo.seek(0)
+            try:
+                self._archivo = open(
+                    self._ruta_archivo, "r", encoding="utf-8", errors="replace"
+                )
+                self._inodo_actual = os.fstat(self._archivo.fileno()).st_ino
+            except FileNotFoundError:
+                self._archivo = None
+                self._inodo_actual = None
+        elif estado_disco.st_size < self._archivo.tell():
+            self._archivo.seek(0)
